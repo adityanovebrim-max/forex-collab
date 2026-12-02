@@ -1,0 +1,2 @@
+# forex-collab
+AI - Analisa
