@@ -1,0 +1,29 @@
+name: Sinyal Forex 4H
+
+on:
+  schedule:
+    - cron: "5 */4 * * *"     # menit ke-5 setiap 4 jam (UTC): 00:05, 04:05, 08:05, ...
+  workflow_dispatch:           # tombol "Run workflow" untuk uji manual
+
+jobs:
+  sinyal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Pasang library
+        run: pip install yfinance ta scikit-learn pandas numpy requests
+
+      - name: Jalankan agen
+        run: python colab_forex_agent.py
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
