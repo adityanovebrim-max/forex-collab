@@ -1,6 +1,6 @@
 # =====================================================================
 #  AGEN SINYAL FOREX & GOLD (TIMEFRAME 4H) - GOOGLE COLAB, SATU SEL
-#  Pair : GBP/USD, USD/CHF, USD/JPY, AUX/USD (emas, ticker GC=F)
+#  Pair : GBP/USD, USD/CHF, USD/JPY, XAU/USD (emas, ticker GC=F)
 #  Alur : Colab -> WEBHOOK_URL (Apps Script) -> Sheets + Telegram
 #  Cara pakai: tempel di 1 sel Colab, isi bagian "2. PENGATURAN", Run.
 #  Awalnya MODE_UJI_SEKALI = True (jalan 1x). Setelah yakin -> False.
@@ -41,9 +41,9 @@ def rahasia(nama, default=""):
     return os.environ.get(nama, default)
 
 WEBHOOK_URL        = rahasia("WEBHOOK_URL", "https://script.google.com/macros/s/ISI_ID_DEPLOY/exec")
-WEBHOOK_SECRET     = rahasia("WEBHOOK_SECRET", "ganti-rahasia-ini")   # harus sama dengan Code.gs
-TELEGRAM_BOT_TOKEN = rahasia("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT_ID   = rahasia("TELEGRAM_CHAT_ID", "")
+WEBHOOK_SECRET     = rahasia("WEBHOOK_SECRET", "lupapassword")   # harus sama dengan Code.gs
+TELEGRAM_BOT_TOKEN = rahasia("9007355952:AAFd8ZXGlB2lJ3arvpY_r0_AN3c79S-NUXo", "")
+TELEGRAM_CHAT_ID   = rahasia("6463241629", "")
 
 # Default: Telegram dikirim oleh Apps Script. Nyalakan ini HANYA jika tanpa Apps Script,
 # kalau tidak, pesan akan dobel.
@@ -82,7 +82,7 @@ INSTRUMEN = {
         relevan=["yen", "jpy", "boj", "bank of japan"],
         naik=["yen weakens", "yen falls", "yen slides", "boj dovish", "boj holds"],
         turun=["yen strengthens", "yen rises", "yen jumps", "boj hike", "boj hawkish", "intervention"]),
-    "AUX/USD": dict(ticker="GC=F", pip=0.1, desimal=2, usd_sign=-1,   # emas; 1 pip = 0.1
+    "XAU/USD": dict(ticker="GC=F", pip=0.1, desimal=2, usd_sign=-1,   # emas; 1 pip = 0.1
         relevan=["gold", "bullion", "xau"],
         naik=["gold rises", "gold rallies", "gold climbs", "gold gains", "gold jumps", "record high",
               "safe haven", "safe-haven", "geopolitical", "central bank buying"],
@@ -119,7 +119,7 @@ TAMBAHAN = {
     "GBP/USD": dict(relevan=["gbp/usd"], naik=_frasa("gbp/usd", _NAIK_PAIR), turun=_frasa("gbp/usd", _TURUN_PAIR)),
     "USD/CHF": dict(relevan=["usd/chf"], naik=_frasa("usd/chf", _NAIK_PAIR), turun=_frasa("usd/chf", _TURUN_PAIR)),
     "USD/JPY": dict(relevan=["usd/jpy"], naik=_frasa("usd/jpy", _NAIK_PAIR), turun=_frasa("usd/jpy", _TURUN_PAIR)),
-    "AUX/USD": dict(relevan=["xau/usd", "gold price"],
+    "XAU/USD": dict(relevan=["xau/usd", "gold price"],
                     naik=_frasa("xau/usd", _NAIK_PAIR) + _frasa("gold price", _NAIK_PAIR),
                     turun=_frasa("xau/usd", _TURUN_PAIR) + _frasa("gold price", _TURUN_PAIR)),
 }
@@ -398,11 +398,11 @@ def segarkan_llm():
         '- "GBP/USD" (naik = pound menguat terhadap dolar)\n'
         '- "USD/CHF" (naik = dolar menguat terhadap franc)\n'
         '- "USD/JPY" (naik = dolar menguat terhadap yen)\n'
-        '- "AUX/USD" (emas / XAU/USD; naik = harga emas naik)\n'
+        '- "XAU/USD" (emas; naik = harga emas naik)\n'
         "Skor bilangan bulat: -2 sangat menekan harga, -1 sedikit menekan, 0 tidak relevan/netral/tidak jelas, "
         "1 sedikit mendorong naik, 2 sangat mendorong naik.\n"
         "Aturan: nilai hanya dari isi judul/ringkasan; jika ragu beri 0; jangan mengarang data.\n"
-        'Balas HANYA JSON array: [{"id":0,"GBP/USD":0,"USD/CHF":0,"USD/JPY":0,"AUX/USD":0,'
+        'Balas HANYA JSON array: [{"id":0,"GBP/USD":0,"USD/CHF":0,"USD/JPY":0,"XAU/USD":0,'
         '"alasan":"maksimal 12 kata, Bahasa Indonesia"}]\n\nDaftar berita:\n'
         + "\n".join(f"{i}. {j} - {r}" for i, (j, r, _) in enumerate(kandidat)))
     teks, model = panggil_gemini(prompt)
@@ -600,7 +600,10 @@ def kirim_webhook(s):
             r = requests.post(WEBHOOK_URL, json=payload, timeout=60)
             data = r.json()
             if data.get("status") in ("ok", "duplicate"):
-                return True, data["status"]
+                info = data["status"]
+                if "telegram" in data:
+                    info += " | telegram: " + ("terkirim" if data["telegram"] else "GAGAL (cek token/chat id di Code.gs)")
+                return True, info
             print(f"   [webhook] ditolak: {data}")
         except Exception as e:
             print(f"   [webhook] percobaan {i+1} gagal: {e}")
